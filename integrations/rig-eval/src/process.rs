@@ -130,7 +130,7 @@ pub fn run(
 }
 
 /// `KEY=VALUE` lines, mode 600, read by `container run --env-file`.
-fn write_env(path: &Path, env: &[(String, String)]) -> Result<()> {
+pub fn write_env(path: &Path, env: &[(String, String)]) -> Result<()> {
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -152,7 +152,7 @@ fn write_env(path: &Path, env: &[(String, String)]) -> Result<()> {
 
 /// A name unique to the job and to this runner: the timeout path kills by it, and two runs of the
 /// same scenario must not collide.
-fn container_name(stem: &str) -> String {
+pub fn container_name(stem: &str) -> String {
     let safe: String = stem
         .chars()
         .map(|c| {
@@ -177,7 +177,7 @@ fn kill_container(name: &str) {
 }
 
 /// Drop the container CLI's own lines, keeping the harness's stderr.
-fn filter_container_stderr(path: &Path) -> Result<()> {
+pub fn filter_container_stderr(path: &Path) -> Result<()> {
     let text = fs::read_to_string(path).unwrap_or_default();
     let kept: Vec<&str> = text
         .lines()
@@ -222,7 +222,7 @@ pub fn tail(path: &Path) -> Option<String> {
 }
 
 /// Wait for the child, killing it if the run passes its limit. One owner keeps the poll simple.
-fn wait(
+pub fn wait(
     child: &mut Child,
     limit: Option<Duration>,
     container: Option<&str>,

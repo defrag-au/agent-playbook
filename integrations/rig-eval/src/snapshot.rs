@@ -564,7 +564,7 @@ fn copy_dir(source: &Path, destination: &Path) -> Result<()> {
     Ok(())
 }
 
-fn git(directory: &Path, arguments: &[&str]) -> Result<()> {
+pub fn git(directory: &Path, arguments: &[&str]) -> Result<()> {
     let output = Command::new("git")
         .arg("-C")
         .arg(directory)
@@ -582,7 +582,7 @@ fn git(directory: &Path, arguments: &[&str]) -> Result<()> {
     Ok(())
 }
 
-fn output(directory: &Path, arguments: &[&str]) -> Result<String> {
+pub fn output(directory: &Path, arguments: &[&str]) -> Result<String> {
     let output = Command::new("git")
         .arg("-C")
         .arg(directory)

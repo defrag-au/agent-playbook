@@ -26,7 +26,9 @@ const DEFAULT_PI: &str = ".tmp/pi/bin/pi";
     after_help = "Every scenario is run under every target. The result is a score (checks passed),\n\
                   recall and precision over `path:line` citations, model calls, compactions,\n\
                   tool calls by name, refusals, output bytes and wall time. The raw `--json`\n\
-                  stream and a copy of the effect log sit beside `results.json`."
+                  stream and a copy of the effect log sit beside `results.json`.\n\n\
+                  `rig-eval task --task FILE --out DIR` runs one task in a container and writes\n\
+                  its handoff (`task --help` has the details)."
 )]
 struct Cli {
     /// Run only this scenario; repeatable
@@ -291,8 +293,14 @@ impl Args {
 
 /// `KEY=VALUE` lines. A value is never printed: the summary names the keys only.
 pub fn read_env(path: &Path) -> Result<Vec<(String, String)>> {
-    let entries = dotenvy::from_path_iter(path)
-        .with_context(|| format!("reading {} (write the model key there)", path.display()))?;
+    if !path.is_file() {
+        bail!(
+            "no model env at {} — write the key there, or pass --env",
+            path.display()
+        );
+    }
+    let entries =
+        dotenvy::from_path_iter(path).with_context(|| format!("reading {}", path.display()))?;
     let mut vars = Vec::new();
     for entry in entries {
         let (key, value) = entry.with_context(|| format!("parsing {}", path.display()))?;
@@ -308,7 +316,7 @@ pub fn read_env(path: &Path) -> Result<Vec<(String, String)>> {
 }
 
 /// The checkout this crate is in: `integrations/rig-eval` walks up twice.
-fn repo_root() -> Result<PathBuf> {
+pub fn repo_root() -> Result<PathBuf> {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .and_then(Path::parent)
@@ -389,7 +397,7 @@ fn parse_home(value: &str) -> Result<Home> {
 }
 
 /// An explicit path is relative to where the runner was invoked; a default is built from the root.
-fn absolute(path: &Path) -> PathBuf {
+pub fn absolute(path: &Path) -> PathBuf {
     if path.is_absolute() {
         path.to_path_buf()
     } else {
@@ -406,7 +414,7 @@ fn on_path(program: &Path) -> bool {
     })
 }
 
-fn is_inside(root: &Path, path: &Path) -> bool {
+pub fn is_inside(root: &Path, path: &Path) -> bool {
     let (Ok(root), Ok(path)) = (root.canonicalize(), path.canonicalize()) else {
         return false;
     };
