@@ -2,7 +2,7 @@
 id: defrag-link-dont-copy-across-repos
 title: Link another repository's data from a doc; do not copy it
 layer: org
-activation: org:defrag
+activation: ecosystem:defrag
 priority: 55
 overrides:
 targets:
