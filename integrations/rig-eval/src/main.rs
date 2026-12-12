@@ -43,6 +43,7 @@ mod snapshot;
 mod stream;
 mod tag;
 mod target;
+mod task;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -63,7 +64,7 @@ use crate::target::Target;
 
 fn main() -> ExitCode {
     match run() {
-        Ok(()) => ExitCode::SUCCESS,
+        Ok(code) => code,
         Err(error) => {
             eprintln!("rig-eval: {error:#}");
             ExitCode::FAILURE
@@ -71,7 +72,20 @@ fn main() -> ExitCode {
     }
 }
 
-fn run() -> Result<()> {
+fn run() -> Result<ExitCode> {
+    let words: Vec<std::ffi::OsString> = std::env::args_os().collect();
+    // The eval parser owns the flag namespace and `--out` is required there; the task form is a
+    // separate command with its own flags, dispatched before it.
+    if words
+        .get(1)
+        .is_some_and(|word| word.as_os_str() == std::ffi::OsStr::new("task"))
+    {
+        return Ok(if task::main(&words)? {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        });
+    }
     let args = Args::parse()?;
     if let Some(reuse) = &args.reuse {
         let results = report::read(reuse)?;
@@ -93,7 +107,7 @@ fn run() -> Result<()> {
             results.len(),
             args.out.display()
         );
-        return Ok(());
+        return Ok(ExitCode::SUCCESS);
     }
     let started_ms = manifest::now_ms()?;
     let template = snapshot::Template::build(&args)?;
@@ -105,7 +119,7 @@ fn run() -> Result<()> {
     if args.dry_run {
         report::print_plan(&args, &scenarios);
         snapshot::discard(&template.path);
-        return Ok(());
+        return Ok(ExitCode::SUCCESS);
     }
 
     let vars = cli::read_env(&args.env_file)?;
@@ -228,7 +242,7 @@ fn run() -> Result<()> {
     if let Some(directory) = &args.publish {
         publish(&args, directory, &results, &manifest)?;
     }
-    Ok(())
+    Ok(ExitCode::SUCCESS)
 }
 
 /// Write the site's public projection, using the summary the report just wrote.

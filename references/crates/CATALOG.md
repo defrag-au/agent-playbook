@@ -18,6 +18,7 @@ Budget: ≤ 200 lines and ≤ 8 KB per file. The test suite enforces a 10 KB cei
 | Crate | Version | File | Read first |
 | --- | --- | --- | --- |
 | anyhow | 1.0.104 | `anyhow-1.0.md` | `## Attach context while preserving the cause` |
+| bonsai-bt | 0.11.0 | `bonsai-bt-0.11.md` | `## Decide once per think` |
 | cef | 156.2.0 | `cef-156.2.md` | `## Boot a browser process` |
 | chrono | 0.4.45 | `chrono-0.4.md` | `## Parse an RFC 3339 timestamp` |
 | clap | 4.6.7 | `clap-4.6.md` | `## Derive a parser` |
@@ -33,6 +34,7 @@ Budget: ≤ 200 lines and ≤ 8 KB per file. The test suite enforces a 10 KB cei
 | rusqlite | 0.40.2 | `rusqlite-0.40.md` | `## Open a database read-only` |
 | serde | 1.0.229 | `serde-1.0.md` | `## Derive a tolerant reader` |
 | serde_json | 1.0.154 | `serde_json-1.0.md` | `## Read and write typed values` |
+| statig | 0.4.1 | `statig-0.4.1.md` | `## Drive many machines from a world that owns them` |
 | ureq | 3.4.2 | `ureq-3.4.2.md` | `## Key differences from ureq 2.x` |
 | zstd | 0.14.3 | `zstd-0.14.md` | `## Decompress a frame` |
 
@@ -41,6 +43,7 @@ Budget: ≤ 200 lines and ≤ 8 KB per file. The test suite enforces a 10 KB cei
 | Crate | Use it for |
 | --- | --- |
 | anyhow | `Result<T>` with a context chain, `bail!`, and an exit-code `main` |
+| bonsai-bt | Stateless behaviour trees evaluated per think in a deterministic sim; combinators, the event type, and the wasm `Timer` trap |
 | chrono | RFC 3339 parsing and `DateTime<Utc>` without the serde feature |
 | clap | Derive parser, subcommands and the feature set that produces them |
 | h3o | H3 hex cells on a sphere: lat/lng ↔ cell, rings, distance, local IJ, pentagons, pairing with `pathfinding` A* |
@@ -55,6 +58,7 @@ Budget: ≤ 200 lines and ≤ 8 KB per file. The test suite enforces a 10 KB cei
 | rusqlite | Bundled SQLite, read-only opens and statement/transaction patterns |
 | serde | Tolerant derives, `#[serde(default)]` and `IgnoredAny` for large values |
 | serde_json | Typed JSON, `raw_value` and streaming/writer patterns |
+| statig | Hierarchical state machines per agent with an external context: state-local data, superstate entry/exit, placement, and the private-constructor trap |
 | ureq | ureq 3.x native HTTP: rustls, the new `http::Response<Body>` API and no default JSON |
 | zstd | Frame decompression/compression and the streaming API |
 

@@ -199,6 +199,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "at-x"
+version = "0.1.0"
+dependencies = [
+ "at-core",
+ "serde",
+ "serde_json",
+ "sha2",
+ "ureq",
+]
+
+[[package]]
 name = "auto_generate_cdp"
 version = "0.4.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"

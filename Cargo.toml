@@ -9,6 +9,7 @@ members = [
     "tools/at-peek",
     "tools/at-recall",
     "tools/at-reach",
+    "tools/at-x",
     "tools/android-shot",
     "tools/browser-shot",
     "tools/command-classify",

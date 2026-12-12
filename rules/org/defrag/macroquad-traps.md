@@ -22,6 +22,10 @@ Each trap below compiles, runs, and shows a wrong picture with no error.
   through `Capture::save`, which writes opaque.
 - **A capture is only the size you asked for if the window is.** Take the viewport from
   `harness::Args::viewport`.
+- **Every capture opens a window unless `window_conf` goes through the harness.** Build the
+  `Conf` with `harness::Args::read().window_conf(Conf { .. })`: a `--shot` then renders
+  offscreen and no window is created. A bare `Conf` captures correctly and takes the user's
+  focus every time. `--frame-log` and `--seconds` runs need a real window: ask before running one.
 - **Every new glyph re-uploads the whole font atlas.** Run the screen through
   `macroquad_gamekit::app::run` (the glyph gate) and load fonts with `load_font`.
 - **Text queued before the atlas grows vanishes.** The gate grows it between frames; `Baker`
@@ -38,6 +42,9 @@ Each trap below compiles, runs, and shows a wrong picture with no error.
   `MeasureAt(pixel_scale)`.
 - **Text centred by its size or line box sits high.** Place by midlines: `Painter::text_in`,
   `Painter::stack_in`, `text_mid`/`mono_mid`. The catalogue's "Text placement" section lists them.
+- **A glyph missing from a subset face is dropped silently**, and the capture report still says
+  "None found". The org's `*-latin.ttf` faces cover Latin-1 (`·`, `é`), not `→ ≈ − … —`. Write
+  drawn strings in ASCII or Latin-1, or load a face that has the glyph.
 - **Images decode from PNG and TGA only.** Convert art to PNG at build time.
 - **With `high_dpi`, touches are device pixels and the mouse is points.** Convert once through
   `Viewport::to_design`; for several fingers use `macroquad_widgets::touch_points()`.
@@ -86,6 +93,16 @@ the same day in TOKEN ARENA, built from scratch: chips, buttons and feed rows pl
 `text_top` plus offsets, all off by a point or two. The midline helpers existed, but the painter
 had no row in the widgets catalogue, so nothing pointed at them; it now has a generated "Text
 placement" section, and `text_in` / `stack_in` cover the one-line and two-line box cases.
+
+The dropped-glyph trap was found by defrackit's macroquad client in cnft.dev-workers on
+2026-11-27: "Bags → clean UTxOs" drew as "Bags  clean UTxOs", "≈ 0.34 ADA" as "0.34 ADA" and
+"−5.81" as "5.81". The report was clean in every case, so only reading the picture caught it,
+and a missing minus sign reverses a number's meaning.
+
+The window trap came from the same client the same day. Its `main.rs` was copied from a client
+that builds a bare `Conf`, and about a hundred review captures each opened a window on the
+user's desktop before they asked for it to stop. The kit had the answer all along
+(`Args::window_conf`, `Conf::headless`); nothing pointed at it from here.
 
 The fixes live in the kit so a new game inherits them. The camera orientation is pinned by
 `the_window_camera_puts_the_origin_top_left` in `harness.rs`, which checks the camera's matrix and

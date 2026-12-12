@@ -67,7 +67,11 @@ The eval runner's boundary is the right one and its handoff is deliberately abse
 `/repo` are discarded with the snapshot, and "the answer arrives on the harness's stream, which is
 what is scored" (`docs/design/rig-eval.md`). A builder inverts exactly that. The work must survive.
 
-The contract to build against, not yet built:
+The runner is `rig-eval task` (`integrations/rig-eval/src/task.rs`); the block below is the
+contract it was written against. Two things changed in shipping: the manifest records the verify
+steps plus `verify_passed` rather than a `Status` enum and an `outputs`/`artefacts` list, and a
+verify command is a shell string rather than an argv. Everything else in the block is what the
+board reads.
 
 ```rust
 /// What the host asks for. One task, one container, one result.
@@ -115,7 +119,17 @@ struct Handoff {
     verify: Vec<VerifyOutcome>,
     /// The session's `effects.jsonl`, unchanged.
     effects: PathBuf,
+    /// What the model calls spent; `None` when the stream carried no usage events.
+    usage: Option<Usage>,
     status: Status, // Succeeded | FailedVerify | FailedLimit | FailedHarness
+}
+
+struct Usage {
+    model_calls: u64,
+    input_tokens: u64,
+    output_tokens: u64,
+    cached_input_tokens: u64,
+    cost_usd: f64,
 }
 ```
 
@@ -135,8 +149,40 @@ Four rules make it a contract rather than a convention:
 | edits · builds · tests · verify | container |
 | review, edit the message, land it | human |
 
+While a run is going, one more file is live in the output directory: `status.json`, rewritten in
+place at each phase (`snapshot`, `running`, `verifying`, `done`, `failed`) and after each verify
+command. It carries the task's identity as well as its progress — repo, base, both images and the
+model — so a watcher needs no second read until the handoff exists. `verify` is the task's whole
+plan from the start, each command `pending` until it runs, so a board can show the checks that are
+queued rather than an empty list. An early exit marks the run `failed` rather than leaving a job
+spinning. The manifest stays the record; `status.json` is a view of the run while it is still
+moving.
+
+Usage is summed from the agent stream's `usage` events — calls, input, output, cached input and
+`cost_usd` — and written to both files once the agent stops. A stream with no usage events records
+`null`, not a zero cost: an unpriced run is not a free one. While the agent is still going, a
+watcher reads the stream's usage events directly, so the spend is visible before the handoff exists.
+
 The effect log remains the canonical trace (`docs/design/rig.md`, decided 2026-11-08). A handoff
 points at it; it does not invent a second one.
+
+## Starting a run
+
+The runner is meant to be started from the editor and watched outside it.
+
+| Where | What |
+| --- | --- |
+| Zed task `container: run this task` | `scripts/container-task.sh "$ZED_FILE"` — runs the task JSON in the active tab |
+| Zed task `container: open the jobs board` | `scripts/jobs-board.sh` — the board on `.tmp/container-flows` |
+| the task's terminal | the run's own trail: the identity block, `agent running`, the agent's exit and spend, each verify step as it finishes |
+| the board | every run under the root, live from `status.json`, re-read every two seconds |
+
+A run's directory is `<task file stem>-<UTC stamp>`, so a second run is a second card rather than an
+overwrite, and the board adopts it without being told. The board is a separate window because Zed's
+extension API has no UI to host a panel; keep it open beside the editor and start runs from Zed.
+
+A missing model env fails before the run directory exists. That is a setup mistake rather than a
+task result, so the terminal says where the file should be and the board gains no card for it.
 
 ## The container boundary
 
@@ -223,10 +269,11 @@ cargo tree -p surface -p surface-input --prefix none   # must name only workspac
 ```
 
 Run on the host on 2026-11-22: 24 tests pass, `fmt` is clean, and `cargo tree` printed only
-`surface` and `surface-input`. The container run is not yet verified: `container run` in the agent
-shell failed with `XPC connection error: Connection invalid` while `container system status` said
-running, so the first run needs an unsandboxed shell (and `container system start` if the service
-is stale).
+`surface` and `surface-input`. The first container run then passed end to end on the same day:
+agent exit 0, both verify steps `ok`, a 1,765-byte patch that `git apply --check` accepts, and
+`effects.jsonl` present. One correction from that run: the eval image has no `rustfmt` or `clippy`,
+so verify runs in `playbook-eval/rust-verify:1.99` (`verify_image` in the task), not the agent's
+image.
 
 **The boundary is Linux, and the host is macOS.** Apple's `container` runs Linux; the overlay host
 is CEF windowless paint driven by `CGEvent` and the macOS run loop. That is the split the handoff
@@ -301,6 +348,7 @@ handoff; everything above composes on top.
 - [`command-gating.md`](command-gating.md) — containment and liveness, and why a command policy is
   weak against a tool the model already uses.
 - `integrations/rig-eval/src/container.rs` — the mounts, the image, and the arms.
+- `integrations/rig-eval/src/task.rs` — the one-task flow: snapshot, stream, verify plan, handoff.
 - `integrations/rig-eval/src/snapshot.rs` — the snapshot and the history rewrite, and why it exists.
 - `https://delta.dev/deltadb` · `https://delta.dev/cli` — the CRDT model and the CLI's current
   limits.

@@ -106,6 +106,16 @@ pub struct Trial {
 impl Image {
     /// Inspect an image reference, recording the digest the trial actually ran.
     pub fn inspect(reference: &str, cpus: u32, memory: &str) -> Result<Self> {
+        Ok(Self {
+            reference: reference.to_owned(),
+            digest: Self::digest(reference)?,
+            cpus,
+            memory: memory.to_owned(),
+        })
+    }
+
+    /// The digest a run records for an image reference: what a result is reproducible from.
+    pub fn digest(reference: &str) -> Result<String> {
         let output = Command::new("container")
             .args(["image", "inspect", reference])
             .output()
@@ -125,16 +135,10 @@ impl Image {
             .into_iter()
             .next()
             .with_context(|| format!("`{reference}` is not an image"))?;
-        let digest = if image.configuration.descriptor.digest.is_empty() {
+        Ok(if image.configuration.descriptor.digest.is_empty() {
             format!("sha256:{}", image.id)
         } else {
             image.configuration.descriptor.digest
-        };
-        Ok(Self {
-            reference: reference.to_owned(),
-            digest,
-            cpus,
-            memory: memory.to_owned(),
         })
     }
 
