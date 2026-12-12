@@ -1,0 +1,24 @@
+[package]
+name = "at-x"
+version = "0.1.0"
+edition = "2021"
+description = "Read an X post's replies and draw from them reproducibly"
+license = "MIT"
+
+[[bin]]
+name = "at-x"
+path = "src/main.rs"
+
+[lib]
+name = "at_x"
+path = "src/lib.rs"
+
+# `ureq` is the single network path: rustls, no OpenSSL, one fixed host, redirects disabled.
+# `serde`/`serde_json` turn the conversation into typed rows; no `serde_json::Value` is a model.
+# `sha2` keys the draw, so a seed and a pool digest reproduce it without a random-number crate.
+[dependencies]
+at-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+ureq = "3"

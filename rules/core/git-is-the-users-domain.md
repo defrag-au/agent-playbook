@@ -22,8 +22,9 @@ targets:
   only after that invocation fails, and say which one you tried. `git show` and `git blame` have
   no `at-recall` verb yet — say so rather than widening the habit silently. Use `--no-pager` for
   any git read that remains.
-- Branching for work is fine when it helps. Creating a branch rewrites nothing I have to
-  unpick.
+- Ask me to create or switch branches too. If the work needs a branch, for example because the
+  checkout is on `main`, stop, give me the command and a suggested name, and continue once I
+  confirm.
 - If you change the index by accident, undo exactly that and say so.
 - Also: no `[skip ci]`, `--no-verify` or bypassing hooks without asking · no amend or
   force-push · do not commit artefacts `.gitignore` excludes, even when they are up to date ·
